@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>货币尺寸 3D 可视化 · Currency Size Visualizer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="./styles/main.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-800 overflow-hidden">
+  <!-- 顶部导航栏 -->
+  <header class="fixed top-0 left-0 right-0 z-30 backdrop-blur-md bg-white/70 border-b border-slate-200/60">
+    <div class="flex items-center justify-between px-6 py-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 via-teal-400 to-sky-500 flex items-center justify-center shadow-md">
+          <span class="text-white font-bold text-lg">¥</span>
+        </div>
+        <div>
+          <h1 class="text-lg font-semibold tracking-tight text-slate-800">Currency Size Visualizer</h1>
+          <p class="text-xs text-slate-500 -mt-0.5">各国法定货币物理尺寸 3D 可视化</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="mode-single" class="mode-btn active">单币模式</button>
+        <button id="mode-compare" class="mode-btn">三币对比</button>
+        <button id="btn-reset-view" class="icon-btn" title="重置视角">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 左侧控制面板 -->
+  <aside id="panel-left" class="fixed left-4 top-20 bottom-4 w-80 z-20 glass-card p-5 overflow-y-auto custom-scroll">
+    <section class="mb-5">
+      <div class="section-title">货币选择</div>
+      <div id="currency-grid" class="grid grid-cols-3 gap-2 mt-3"></div>
+    </section>
+
+    <section class="mb-5">
+      <div class="section-title">面值</div>
+      <div id="denomination-list" class="mt-3 flex flex-wrap gap-2"></div>
+    </section>
+
+    <section class="mb-5">
+      <div class="section-title flex items-center justify-between">
+        <span>纸币数量</span>
+        <span id="count-display" class="text-emerald-600 font-mono text-sm">1</span>
+      </div>
+      <input id="count-slider" type="range" min="0" max="1000" value="1" step="1"
+             class="w-full mt-3 currency-slider" />
+      <div class="flex justify-between text-[10px] text-slate-400 mt-1 px-0.5">
+        <span>0</span><span>100</span><span>1万</span><span>10万</span><span>100万</span>
+      </div>
+      <div class="flex items-center gap-2 mt-3">
+        <input id="count-input" type="number" min="0" max="1000000" value="1"
+               class="flex-1 px-3 py-1.5 text-sm rounded-lg border border-slate-200 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-100" />
+        <div class="flex gap-1">
+          <button data-preset="1" class="preset-btn">1</button>
+          <button data-preset="100" class="preset-btn">100</button>
+          <button data-preset="10000" class="preset-btn">1万</button>
+          <button data-preset="1000000" class="preset-btn">100万</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="compare-section" class="mb-5 hidden">
+      <div class="section-title">对比模式 · 三币同量</div>
+      <p class="text-xs text-slate-500 mt-2 leading-relaxed">
+        将同时展示美元、人民币、日元的相同数量堆叠，便于对比物理尺寸差异。
+      </p>
+    </section>
+
+    <section class="mb-3">
+      <div class="section-title">尺寸参考物</div>
+      <div id="reference-info" class="mt-2 text-xs text-slate-500 leading-relaxed">
+        根据当前堆叠尺寸，自动匹配合适的参照物。
+      </div>
+      <div id="reference-toggles" class="mt-3 flex flex-wrap gap-2"></div>
+    </section>
+  </aside>
+
+  <!-- 右侧数据面板 -->
+  <aside id="panel-right" class="fixed right-4 top-20 w-80 z-20 glass-card p-5">
+    <div class="section-title">实时数据</div>
+    <div id="stats-container" class="mt-3 space-y-3"></div>
+    <div class="mt-4 pt-4 border-t border-slate-200/70">
+      <div class="section-title">堆叠方式</div>
+      <div id="stack-info" class="mt-2 text-xs text-slate-500 leading-relaxed"></div>
+    </div>
+  </aside>
+
+  <!-- 3D 画布 -->
+  <main id="canvas-container" class="fixed inset-0"></main>
+
+  <!-- 底部提示 -->
+  <footer class="fixed bottom-0 left-0 right-0 z-10 pointer-events-none">
+    <div class="max-w-3xl mx-auto px-6 pb-3 text-center">
+      <div class="pointer-events-auto inline-flex items-center gap-4 px-4 py-2 rounded-full bg-white/70 backdrop-blur-md border border-slate-200/60 shadow-sm text-xs text-slate-500">
+        <span>🖱️ 左键旋转</span>
+        <span>·</span>
+        <span>🖱️ 右键 / Shift+拖拽 拖动基准点</span>
+        <span>·</span>
+        <span>🔍 滚轮缩放</span>
+      </div>
+      <p class="text-[11px] text-slate-400 mt-2 pointer-events-auto">
+        由 <a href="https://with.woa.com/" style="color: #8A2BE2;" target="_blank">With</a> 通过自然语言生成
+      </p>
+    </div>
+  </footer>
+
+  <!-- 拖动基准点提示 -->
+  <div id="pivot-hint" class="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none opacity-0 transition-opacity duration-300 z-30">
+    <div class="px-3 py-1.5 rounded-full bg-emerald-500 text-white text-xs shadow-lg">
+      🎯 基准点：按住右键拖拽以移动
+    </div>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

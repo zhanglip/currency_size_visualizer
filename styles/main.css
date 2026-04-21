@@ -1,0 +1,414 @@
+/* ========== 全局 ========== */
+* {
+  box-sizing: border-box;
+}
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+    "Microsoft YaHei", sans-serif;
+}
+
+/* ========== 玻璃卡片 ========== */
+.glass-card {
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  border-radius: 18px;
+  box-shadow:
+    0 8px 32px rgba(15, 23, 42, 0.08),
+    0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+/* ========== 模式按钮 ========== */
+.mode-btn {
+  padding: 6px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #475569;
+  border-radius: 10px;
+  transition: all 0.2s ease;
+  border: 1px solid transparent;
+}
+.mode-btn:hover {
+  background: rgba(16, 185, 129, 0.08);
+  color: #059669;
+}
+.mode-btn.active {
+  background: linear-gradient(135deg, #10b981, #06b6d4);
+  color: white;
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+}
+.icon-btn {
+  padding: 7px;
+  border-radius: 10px;
+  color: #64748b;
+  transition: all 0.2s ease;
+}
+.icon-btn:hover {
+  background: rgba(15, 23, 42, 0.05);
+  color: #0f172a;
+}
+
+/* ========== 区块标题 ========== */
+.section-title {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+/* ========== 货币卡片 ========== */
+.currency-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 6px;
+  border-radius: 12px;
+  background: rgba(248, 250, 252, 0.8);
+  border: 1.5px solid transparent;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-size: 11px;
+  color: #475569;
+  font-weight: 500;
+  position: relative;
+}
+.currency-card:hover {
+  background: white;
+  border-color: rgba(16, 185, 129, 0.3);
+  transform: translateY(-1px);
+}
+.currency-card.active {
+  background: linear-gradient(135deg, #ecfdf5, #f0f9ff);
+  border-color: #10b981;
+  color: #059669;
+  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.15);
+}
+.currency-card .flag {
+  font-size: 22px;
+  line-height: 1;
+}
+.currency-card .code {
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.currency-card.active::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+}
+
+/* ========== 面值标签 ========== */
+.denom-chip {
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  background: #f1f5f9;
+  color: #475569;
+  cursor: pointer;
+  border: 1.5px solid transparent;
+  transition: all 0.18s ease;
+}
+.denom-chip:hover {
+  background: #e2e8f0;
+}
+.denom-chip.active {
+  background: linear-gradient(135deg, #10b981, #06b6d4);
+  color: white;
+  border-color: transparent;
+  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.25);
+}
+
+/* ========== 预设按钮 ========== */
+.preset-btn {
+  padding: 5px 8px;
+  font-size: 11px;
+  font-weight: 500;
+  color: #64748b;
+  background: #f1f5f9;
+  border-radius: 6px;
+  transition: all 0.15s ease;
+}
+.preset-btn:hover {
+  background: #e0f2fe;
+  color: #0284c7;
+}
+
+/* ========== 参照物切换 ========== */
+.ref-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  background: #f8fafc;
+  color: #64748b;
+  border: 1px solid #e2e8f0;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  user-select: none;
+}
+.ref-chip:hover {
+  background: #f1f5f9;
+}
+.ref-chip.active {
+  background: #fef3c7;
+  color: #b45309;
+  border-color: #fbbf24;
+}
+
+/* ========== 数据统计项 ========== */
+.stat-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  background: rgba(248, 250, 252, 0.7);
+  border-radius: 10px;
+  font-size: 13px;
+}
+.stat-item .label {
+  color: #64748b;
+  font-weight: 500;
+}
+.stat-item .value {
+  color: #0f172a;
+  font-weight: 600;
+  font-family: "SF Mono", "JetBrains Mono", monospace;
+  font-size: 13px;
+}
+.stat-value-big {
+  font-size: 22px;
+  font-weight: 700;
+  background: linear-gradient(135deg, #059669, #0284c7);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-family: "SF Mono", "JetBrains Mono", monospace;
+}
+
+/* ========== 自定义滑块 ========== */
+.currency-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    #10b981 var(--progress, 0%),
+    #e2e8f0 var(--progress, 0%)
+  );
+  outline: none;
+}
+.currency-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: white;
+  border: 3px solid #10b981;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(16, 185, 129, 0.25);
+  transition: transform 0.15s ease;
+}
+.currency-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+}
+.currency-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: white;
+  border: 3px solid #10b981;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(16, 185, 129, 0.25);
+}
+
+/* ========== 滚动条 ========== */
+.custom-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.custom-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scroll::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 999px;
+}
+.custom-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.55);
+}
+
+/* ========== 3D 标签 ========== */
+.world-label {
+  position: absolute;
+  pointer-events: none;
+  transform: translate(-50%, -100%);
+  z-index: 15;
+  will-change: left, top;
+}
+.world-label-inner {
+  position: relative;
+  padding: 4px 10px;
+  background: rgba(15, 23, 42, 0.85);
+  color: white;
+  font-size: 11px;
+  font-weight: 500;
+  border-radius: 6px;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  backdrop-filter: blur(4px);
+  transition: opacity 0.2s ease;
+  animation: labelFadeIn 0.3s ease both;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+    "Microsoft YaHei", sans-serif;
+  letter-spacing: 0.01em;
+}
+.world-label-inner::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  transform: translateX(-50%);
+  border: 4px solid transparent;
+  border-top-color: rgba(15, 23, 42, 0.85);
+}
+.world-label.currency-label .world-label-inner {
+  background: linear-gradient(135deg, #10b981, #0891b2);
+}
+.world-label.currency-label .world-label-inner::after {
+  border-top-color: #0891b2;
+}
+.world-label.ref-label .world-label-inner {
+  background: linear-gradient(135deg, #f59e0b, #ef4444);
+}
+.world-label.ref-label .world-label-inner::after {
+  border-top-color: #ef4444;
+}
+@keyframes labelFadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ========== 响应式 ========== */
+@media (max-width: 1100px) {
+  #panel-left,
+  #panel-right {
+    width: 280px;
+  }
+}
+@media (max-width: 900px) {
+  #panel-left {
+    left: 8px;
+    top: 68px;
+    bottom: auto;
+    width: calc(100vw - 16px);
+    max-height: 40vh;
+  }
+  #panel-right {
+    right: 8px;
+    top: auto;
+    bottom: 60px;
+    width: calc(100vw - 16px);
+  }
+}
+
+/* ========== 小屏进一步适配 ========== */
+@media (max-width: 640px) {
+  header h1 {
+    font-size: 15px;
+  }
+  header p {
+    display: none;
+  }
+  .mode-btn {
+    padding: 5px 10px;
+    font-size: 12px;
+  }
+  #panel-left {
+    max-height: 35vh;
+    padding: 14px;
+  }
+  #panel-right {
+    max-height: 32vh;
+    overflow-y: auto;
+    padding: 14px;
+  }
+  .stat-value-big {
+    font-size: 18px;
+  }
+  footer .inline-flex {
+    font-size: 10px;
+    gap: 8px !important;
+    padding: 6px 10px !important;
+  }
+}
+
+/* ========== 数据面板滚动 ========== */
+#panel-right {
+  max-height: calc(100vh - 110px);
+  overflow-y: auto;
+}
+#panel-right::-webkit-scrollbar {
+  width: 6px;
+}
+#panel-right::-webkit-scrollbar-track {
+  background: transparent;
+}
+#panel-right::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 999px;
+}
+
+/* ========== 渐入动画 ========== */
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.glass-card {
+  animation: fadeSlideUp 0.5s ease both;
+}
+#panel-right {
+  animation-delay: 0.1s;
+}
+
+/* ========== 数字输入框去箭头 ========== */
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+}
+
+/* ========== 画布光晕 ========== */
+#canvas-container::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: radial-gradient(
+    ellipse at top,
+    rgba(16, 185, 129, 0.04) 0%,
+    transparent 40%
+  );
+  pointer-events: none;
+  z-index: 1;
+}
