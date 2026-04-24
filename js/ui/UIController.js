@@ -112,13 +112,20 @@ export class UIController {
   _bindSlider() {
     const slider = document.getElementById("count-slider");
     slider.value = countToSlider(this.state.count);
+    let rafPending = false;
     slider.addEventListener("input", () => {
       const v = parseInt(slider.value, 10);
       const count = sliderToCount(v);
       this.state.count = count;
       this._updateCountDisplay();
       this._updateSliderFill(slider);
-      this._notifyChange();
+      if (!rafPending) {
+        rafPending = true;
+        requestAnimationFrame(() => {
+          rafPending = false;
+          this._notifyChange();
+        });
+      }
     });
     this._updateSliderFill(slider);
   }
@@ -285,6 +292,52 @@ export class UIController {
       });
       container.appendChild(card);
     });
+
+    // 等值黄金卡片
+    if (stats.gold) {
+      const g = stats.gold;
+      const goldCard = document.createElement("div");
+      goldCard.className =
+        "mt-3 pt-3 border-t border-slate-200/60 space-y-2";
+      const sideStr =
+        g.sideMm <= 0
+          ? "—"
+          : g.sideMm < 10
+          ? `${g.sideMm.toFixed(2)} mm`
+          : g.sideMm < 1000
+          ? `${(g.sideMm / 10).toFixed(2)} cm`
+          : `${(g.sideMm / 1000).toFixed(3)} m`;
+      const weightStr =
+        g.grams <= 0
+          ? "—"
+          : g.grams < 1000
+          ? `${g.grams.toFixed(2)} g`
+          : g.grams < 1_000_000
+          ? `${(g.grams / 1000).toFixed(2)} kg`
+          : `${(g.grams / 1_000_000).toFixed(2)} 吨`;
+      const baseHint = stats.goldBase
+        ? `<span class="text-[10px] text-amber-600/80">（基于 ${stats.goldBase} 价值）</span>`
+        : "";
+      goldCard.innerHTML = `
+        <div class="flex items-center gap-2 text-sm font-semibold text-amber-700">
+          <span>🟨</span>
+          <span>等值黄金</span>
+          ${baseHint}
+        </div>
+        <div class="stat-item gold-stat">
+          <span class="label">立方体边长</span>
+          <span class="value">${sideStr}</span>
+        </div>
+        <div class="stat-item gold-stat">
+          <span class="label">黄金质量</span>
+          <span class="value">${weightStr}</span>
+        </div>
+        <div class="text-[10px] text-slate-400 leading-relaxed pt-0.5">
+          按 $153.38/g、密度 19.32 g/cm³ 估算
+        </div>
+      `;
+      container.appendChild(goldCard);
+    }
 
     // 堆叠方式说明
     const stackInfo = document.getElementById("stack-info");

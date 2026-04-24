@@ -1,8 +1,42 @@
 /**
  * 参照物 3D 模型构建
- * 提供蚂蚁、硬币、手机、猫、狗、人、油桶、汽车、卡车、公交车、别墅、办公楼等
  */
 import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+
+// 全局 GLTF 缓存：模型只加载一次，后续 rebuild 直接 clone scene
+const _gltfCache = new Map(); // url -> { scene, pending: [] }
+const _gltfLoader = new GLTFLoader();
+
+/**
+ * 加载 glb 并缓存；已缓存则直接回调；多次并发请求只发一次网络请求
+ */
+function loadGLTFCached(url, onLoad, onError) {
+  if (_gltfCache.has(url)) {
+    const entry = _gltfCache.get(url);
+    if (entry.scene) {
+      onLoad(entry.scene.clone(true));
+    } else {
+      entry.pending.push(onLoad);
+    }
+    return;
+  }
+  const entry = { scene: null, pending: [onLoad] };
+  _gltfCache.set(url, entry);
+  _gltfLoader.load(
+    url,
+    (gltf) => {
+      entry.scene = gltf.scene;
+      entry.pending.forEach((cb) => cb(gltf.scene.clone(true)));
+      entry.pending = [];
+    },
+    undefined,
+    (err) => {
+      _gltfCache.delete(url);
+      onError && onError(err);
+    }
+  );
+}
 
 /**
  * 根据参照物元数据生成 3D 模型
@@ -488,18 +522,197 @@ function buildBuilding(group, ref, s) {
   group.add(s4);
 }
 
+/* ========== 行李箱 ========== */
+function buildLuggage(group, ref, s) {
+  const w = ref.width * s;
+  const h = ref.height * s;
+  const d = ref.depth * s;
+
+  const bodyColor = stdMat(ref.color, { roughness: 0.45, metalness: 0.1 });
+  const darkColor = stdMat(new THREE.Color(ref.color).multiplyScalar(0.6).getHex(), { roughness: 0.5 });
+  const silver = stdMat("#b0b8c1", { roughness: 0.35, metalness: 0.65 });
+  const black = stdMat("#1e293b", { roughness: 0.6 });
+
+  // 箱体主体（轻微倒角感用 BoxGeometry + scale）
+  const body = new THREE.Mesh(new THREE.BoxGeometry(w, h * 0.93, d), bodyColor);
+  body.position.y = h / 2;
+  group.add(body);
+
+  // 箱体中央分缝线（深色细线）
+  const seamH = h * 0.015;
+  const seam = new THREE.Mesh(
+    new THREE.BoxGeometry(w * 1.002, seamH, d * 1.002),
+    darkColor
+  );
+  seam.position.y = h / 2;
+  group.add(seam);
+
+  // 拉杆（两根银色细杆）
+  const rodW = w * 0.04;
+  const rodH = h * 0.55;
+  const rodGeo = new THREE.BoxGeometry(rodW, rodH, rodW);
+  [-w * 0.22, w * 0.22].forEach((x) => {
+    const rod = new THREE.Mesh(rodGeo, silver);
+    rod.position.set(x, h * 0.93 + rodH / 2, 0);
+    group.add(rod);
+  });
+  // 拉杆横梁
+  const bar = new THREE.Mesh(
+    new THREE.BoxGeometry(w * 0.48, rodW, rodW * 1.2),
+    silver
+  );
+  bar.position.set(0, h * 0.93 + rodH, 0);
+  group.add(bar);
+
+  // 滚轮（底部4个小轮子）
+  const wheelR = h * 0.028;
+  const wheelGeo = new THREE.CylinderGeometry(wheelR, wheelR, d * 0.15, 12);
+  const wheelPositions = [
+    [-w * 0.35, d * 0.38],
+    [ w * 0.35, d * 0.38],
+    [-w * 0.35, -d * 0.38],
+    [ w * 0.35, -d * 0.38],
+  ];
+  wheelPositions.forEach(([x, z]) => {
+    const wheel = new THREE.Mesh(wheelGeo, black);
+    wheel.rotation.z = Math.PI / 2;
+    wheel.position.set(x, wheelR, z);
+    group.add(wheel);
+  });
+
+  // 拉链装饰线（箱体四周边缘）
+  const zipMat = stdMat("#8a9ab0", { roughness: 0.5, metalness: 0.4 });
+  const zipThick = h * 0.012;
+  // 正面上下横条
+  [h * 0.03, h * 0.97].forEach((y) => {
+    const zip = new THREE.Mesh(
+      new THREE.BoxGeometry(w * 1.01, zipThick, zipThick),
+      zipMat
+    );
+    zip.position.set(0, y, d / 2);
+    group.add(zip);
+  });
+  // 两侧竖条
+  [-w / 2, w / 2].forEach((x) => {
+    const zip = new THREE.Mesh(
+      new THREE.BoxGeometry(zipThick, h * 0.94, zipThick),
+      zipMat
+    );
+    zip.position.set(x, h / 2, d / 2);
+    group.add(zip);
+  });
+
+  // 把手（顶部）
+  const handleMat = stdMat("#475569", { roughness: 0.5 });
+  const handle = new THREE.Mesh(
+    new THREE.BoxGeometry(w * 0.28, h * 0.025, d * 0.12),
+    handleMat
+  );
+  handle.position.set(0, h * 0.97, 0);
+  group.add(handle);
+}
+
+/* ========== 鞋盒 ========== */
+function buildShoebox(group, ref, s) {
+  const w = ref.width * s;
+  const h = ref.height * s;
+  const d = ref.depth * s;
+
+  const boxColor = stdMat(ref.color, { roughness: 0.8 });
+  const lidColor = stdMat(new THREE.Color(ref.color).multiplyScalar(1.25).getHexString().padStart(6,'0').replace(/^/, '#'), { roughness: 0.75 });
+  const labelMat = stdMat("#f8f4ef", { roughness: 0.9 });
+
+  // 盒体下半部分（约60%高度）
+  const bodyH = h * 0.6;
+  const body = new THREE.Mesh(new THREE.BoxGeometry(w, bodyH, d), boxColor);
+  body.position.y = bodyH / 2;
+  group.add(body);
+
+  // 盒盖（约40%高度，略大一圈）
+  const lidH = h * 0.42;
+  const lid = new THREE.Mesh(
+    new THREE.BoxGeometry(w * 1.01, lidH, d * 1.01),
+    lidColor
+  );
+  lid.position.y = bodyH + lidH / 2;
+  group.add(lid);
+
+  // 正面标签贴纸
+  const label = new THREE.Mesh(
+    new THREE.PlaneGeometry(w * 0.6, bodyH * 0.55),
+    labelMat
+  );
+  label.position.set(0, bodyH * 0.45, d / 2 + 0.001);
+  group.add(label);
+}
+
+/* ========== 双肩包（缓存 glb，只加载一次） ========== */
+function buildBackpack(group, ref, s) {
+  const w = ref.width  * s;
+  const h = ref.height * s;
+  const d = ref.depth  * s;
+
+  // 占位盒：加载完成前显示，加载成功后立即隐藏（不删除，避免闪）
+  const phMat = new THREE.MeshStandardMaterial({
+    color: ref.color, transparent: true, opacity: 0.18, roughness: 0.9,
+  });
+  const placeholder = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), phMat);
+  placeholder.position.y = h / 2;
+  group.add(placeholder);
+
+  loadGLTFCached(
+    "./models/backpack.glb?v=alex",
+    (model) => {
+      // 以高度为基准缩放（背包最显著的特征是高度）
+      const box = new THREE.Box3().setFromObject(model);
+      const size = new THREE.Vector3();
+      box.getSize(size);
+      const scale = h / size.y;
+      model.scale.setScalar(scale);
+
+      // 重新计算包围盒并将底部贴地、水平居中
+      const box2 = new THREE.Box3().setFromObject(model);
+      const center = new THREE.Vector3();
+      box2.getCenter(center);
+      model.position.x -= center.x;
+      model.position.z -= center.z;
+      model.position.y -= box2.min.y;
+
+      model.traverse((child) => {
+        if (child.isMesh) {
+          child.castShadow = true;
+          child.receiveShadow = true;
+        }
+      });
+
+      // 隐藏占位盒，加入真实模型
+      placeholder.visible = false;
+      group.add(model);
+
+      // 记录模型缩放后实际宽度/深度，供外部布局按此留出间距
+      const finalBox = new THREE.Box3().setFromObject(model);
+      const finalSize = new THREE.Vector3();
+      finalBox.getSize(finalSize);
+      group.userData.actualWidth = finalSize.x;
+      group.userData.actualDepth = finalSize.z;
+    },
+    () => {
+      // 加载失败：占位盒改实色
+      phMat.transparent = false;
+      phMat.opacity = 1;
+    }
+  );
+}
+
 /* ========== 注册表 ========== */
 const REFERENCE_BUILDERS = {
-  ant: buildAnt,
   coin: buildCoin,
   smartphone: buildPhone,
-  cat: buildCat,
-  dog: buildDog,
+  shoebox: buildShoebox,
+  backpack: buildBackpack,
+  luggage20: buildLuggage,
+  luggage24: buildLuggage,
+  luggage28: buildLuggage,
   human: buildHuman,
-  oilbarrel: buildOilBarrel,
   car: buildCar,
-  truck: buildTruck,
-  bus: buildBus,
-  house: buildHouse,
-  building: buildBuilding,
 };
